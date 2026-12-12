@@ -33,14 +33,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run check
-      - name: Verify generated contract
-        run: git diff --exit-code -- apps/web/bindings go.mod go.sum
       - name: Install Linux desktop dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+      - run: npm ci
+      - run: npm run check
+      - name: Verify generated contract
+        run: git diff --exit-code -- apps/web/bindings go.mod go.sum
       - name: Compile native desktop
         run: node scripts/build-go.mjs desktop

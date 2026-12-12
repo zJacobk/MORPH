@@ -11,7 +11,8 @@ sudo apt-get update
 sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
 ```
 
-El modo servidor no necesita dependencias gráficas. Las versiones Linux con bibliotecas WebKit anteriores requieren una decisión de compatibilidad; no se promete soporte para todas las distribuciones.
+El servidor compilado no necesita dependencias gráficas. La generación de bindings compila el CLI de Wails, que en Linux sí requiere las bibliotecas anteriores; instalarlas antes de `npm run dev` o `npm run check`.
+Las versiones Linux con bibliotecas WebKit anteriores requieren una decisión de compatibilidad; no se promete soporte para todas las distribuciones.
 
 ## Primera ejecución
 
