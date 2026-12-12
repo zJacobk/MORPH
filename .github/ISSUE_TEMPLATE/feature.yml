@@ -1,0 +1,18 @@
+name: Propuesta de funcionalidad
+description: Definir una entrega pequeña antes de implementarla.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema y usuario
+      description: ¿Quién necesita qué resultado y por qué?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Alcance y criterios de aceptación
+      description: Describe qué debe funcionar en escritorio y web y qué queda fuera.
+    validations:
+      required: true
