@@ -1,4 +1,4 @@
-# MORF
+# MORPH
 
 Base de arquitectura para una herramienta de análisis y evolución de bases de datos.
 Una interfaz React y un backend Go compartidos entre **Windows, Linux y web**.
