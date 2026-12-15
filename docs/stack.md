@@ -22,24 +22,25 @@ Las decisiones salen de los requisitos de [product.md](product.md), no de prefer
 
 ## 2. Resumen de la propuesta
 
-| Capa                  | Elección                                                               | Alternativa principal descartada |
-| --------------------- | ---------------------------------------------------------------------- | -------------------------------- |
-| Lenguaje backend      | **Go**                                                                 | TypeScript (Node)                |
-| Contenedor de app     | **Wails 3** (escritorio + modo servidor)                               | Electron                         |
-| Interfaz              | **React + TypeScript + Vite**                                          | Svelte                           |
-| Driver PostgreSQL     | **pgx v5**                                                             | `database/sql` + `lib/pq`        |
-| Introspección         | **Consultas propias a `pg_catalog`**                                   | Biblioteca de Atlas              |
-| Parser/validación SQL | **pg_query_go** (parser real de PostgreSQL) — _spike_                  | Solo base de prueba (shadow DB)  |
-| Diagrama ER           | **React Flow (@xyflow/react) + elkjs**                                 | Cytoscape.js                     |
-| Visor SQL             | **CodeMirror 6**                                                       | Monaco                           |
-| Componentes UI        | **shadcn/ui (Radix) + Tailwind CSS**                                   | Mantine                          |
-| Estado en la UI       | Estado local de React; **TanStack Query** solo cuando haga falta caché | Redux Toolkit                    |
-| Persistencia local    | **SQLite con `modernc.org/sqlite`** (sin cgo)                          | Archivos JSON                    |
-| Secretos              | **Llavero del SO (`zalando/go-keyring`)** — _spike_ en Linux           | Archivo cifrado propio           |
-| IA                    | **Interfaz `Provider` propia + SDK oficiales**                         | LangChainGo / Genkit             |
-| Pruebas Go            | `testing` + **testcontainers-go** (PostgreSQL real)                    | Mocks del driver                 |
-| Pruebas UI            | **Vitest + Testing Library**; Playwright al final                      | Jest                             |
-| CI                    | GitHub Actions (ya existe: Ubuntu + Windows)                           | —                                |
+| Capa                   | Elección                                                               | Alternativa principal descartada |
+| ---------------------- | ---------------------------------------------------------------------- | -------------------------------- |
+| Lenguaje backend       | **Go**                                                                 | TypeScript (Node)                |
+| Contenedor de app      | **Wails 3** (escritorio + modo servidor)                               | Electron                         |
+| Interfaz               | **React + TypeScript + Vite**                                          | Svelte                           |
+| Driver PostgreSQL      | **pgx v5**                                                             | `database/sql` + `lib/pq`        |
+| Introspección          | **Consultas propias a `pg_catalog`**                                   | Biblioteca de Atlas              |
+| Parser/validación SQL  | **pg_query_go** (parser real de PostgreSQL) — _spike_                  | Solo base de prueba (shadow DB)  |
+| Generador de migración | **stripe/pg-schema-diff** como biblioteca — _spike_                    | Generador propio                 |
+| Diagrama ER            | **React Flow (@xyflow/react) + elkjs**                                 | Cytoscape.js                     |
+| Visor SQL              | **CodeMirror 6**                                                       | Monaco                           |
+| Componentes UI         | **shadcn/ui (Radix) + Tailwind CSS**                                   | Mantine                          |
+| Estado en la UI        | Estado local de React; **TanStack Query** solo cuando haga falta caché | Redux Toolkit                    |
+| Persistencia local     | **SQLite con `modernc.org/sqlite`** (sin cgo)                          | Archivos JSON                    |
+| Secretos               | **Llavero del SO (`zalando/go-keyring`)** — _spike_ en Linux           | Archivo cifrado propio           |
+| IA                     | **Interfaz `Provider` propia + SDK oficiales**                         | LangChainGo / Genkit             |
+| Pruebas Go             | `testing` + **testcontainers-go** (PostgreSQL real)                    | Mocks del driver                 |
+| Pruebas UI             | **Vitest + Testing Library**; Playwright al final                      | Jest                             |
+| CI                     | GitHub Actions (ya existe: Ubuntu + Windows)                           | —                                |
 
 ## 3. Backend y plataforma: comparativa completa
 
@@ -188,7 +189,7 @@ sistema solo verá el modelo de esquema neutral.
 Se combinan dos capas:
 
 1. **pg_query_go** comprueba la sintaxis con el parser real de PostgreSQL y permite recorrer el árbol, por ejemplo para detectar `DROP` o `TRUNCATE` y marcarlos como riesgo. Usa cgo: el _spike_ de la fase 0 debe confirmar que compila en Windows (MinGW) y en CI. _Plan B:_ prescindir del parser y validar solo con la base de prueba.
-2. **Base de prueba (shadow DB), opcional:** aplicar `up` y luego `down` en una base PostgreSQL desechable (Docker o una indicada por el usuario). Es la validación más fuerte y es la que usa el criterio de aceptación de H4.
+2. **Base de prueba (shadow DB):** aplicar `up` y luego `down` en una base PostgreSQL desechable (Docker o una indicada por el usuario). Es la validación más fuerte y es la que usa el criterio de aceptación de H4. Si se adopta pg-schema-diff, deja de ser opcional en H4, porque la biblioteca la necesita para generar el plan.
 
 ### 5.4 Persistencia local, secretos y trabajos
 
@@ -233,17 +234,61 @@ consumo no ofrecen por API.
   - una de ejemplo conocida (p. ej. Pagila) para medir el rendimiento del diagrama.
 - **Pruebas puras** sin base de datos para reglas, generación de SQL y filtro de privacidad, que son la mayoría.
 
-## 6. Riesgos del stack y spikes de la fase 0
+## 6. Código libre que se reutiliza
 
-| Spike (≤ 2 días cada uno)                                 | Pregunta a responder                                                | Si falla                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------- |
-| React Flow + elkjs con 150 tablas en WebKitGTK y WebView2 | ¿Se mueve con fluidez? ¿Cuánto tarda el layout?                     | Layout en un Web Worker; agrupar por esquema   |
-| pg_query_go en Windows y CI                               | ¿Compila con cgo en ambos sistemas?                                 | Validar solo con la base de prueba             |
-| go-keyring en Linux sin GNOME/KDE                         | ¿Hay Secret Service? ¿Qué pasa si no?                               | Archivo cifrado con frase de paso              |
-| Salida estructurada con Ollama + un proveedor en la nube  | ¿Devuelven JSON válido para el esquema de propuestas?               | Reintento con el error; simplificar el esquema |
-| Introspección de Pagila con pgx                           | ¿El modelo neutral cubre tablas, FK, índices, vistas y privilegios? | Ajustar el modelo antes de H1                  |
+**Decisión: no partir de un repositorio existente (fork), pero sí reutilizar piezas concretas.** Ningún proyecto libre
+cubre MORPH con nuestro stack y una licencia compatible. Sí hay bibliotecas y catálogos de reglas que ahorran semanas
+en las partes más difíciles: las reglas de H2 y el generador de migraciones de H4. Revisado el 14 de diciembre de 2026
+(licencia y actividad en GitHub).
 
-## 7. Cuándo revisar estas decisiones
+### 6.1 Qué se reutiliza y cómo
+
+| Proyecto                                                                      | Licencia                    | Uso                                                                       | Aporta                                                                                                                                                                                    | Condiciones                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [stripe/pg-schema-diff](https://github.com/stripe/pg-schema-diff) (Go)        | MIT                         | **Dependencia** del generador de H4 si se confirma en la prueba técnica   | Compara el esquema actual con el destino y genera un plan de migración marcando riesgos (`INDEX_BUILD`, `INDEX_DROPPED`…); antes valida el plan en una base temporal                      | Necesita una base temporal; trata un renombrado como borrar y crear (perdería datos); de los tipos propios solo admite enum; el README declara PostgreSQL 14–17 y no menciona migraciones `down` |
+| [mfvanek/pg-index-health-sql](https://github.com/mfvanek/pg-index-health-sql) | Apache-2.0                  | **Adaptar** sus consultas al catálogo de reglas de H2                     | 54 comprobaciones: tablas sin PK, FK sin índice, índices duplicados, solapados o sin uso, FK con tipos distintos, tablas sin relaciones, columnas con nombres incrementales, FK cíclicas… | Citar la fuente y conservar el aviso de licencia; declara PostgreSQL 15+                                                                                                                         |
+| [supabase/splinter](https://github.com/supabase/splinter)                     | PostgreSQL                  | **Adaptar solo las reglas genéricas** de seguridad y mantenimiento        | `security_definer_view`, `function_search_path_mutable`, `extension_in_public`, RLS activado sin políticas, `autovacuum_disabled`…                                                        | Descartar las reglas exclusivas de Supabase (`auth`, `anon`, `pg_graphql`, API); declara PostgreSQL 15+                                                                                          |
+| [k1LoW/tbls](https://github.com/k1LoW/tbls) (Go)                              | MIT                         | **Referencia** para las consultas de introspección y para su formato JSON | Consultas de catálogo probadas; un JSON documentado que podría servir para importar y exportar esquemas con otras herramientas                                                            | Si se copia código, citar la fuente                                                                                                                                                              |
+| xyflow, elkjs, pgx, pg_query_go                                               | MIT / EPL-2.0 / MIT / BSD-3 | Dependencias (§2)                                                         | —                                                                                                                                                                                         | elkjs se usa sin modificar                                                                                                                                                                       |
+
+**Cómo encajan las consultas con la arquitectura:** las consultas de pg-index-health y splinter se ejecutan contra la base
+viva, pero MORPH analiza una instantánea. Por eso:
+
+- las reglas **estructurales** se reescriben en Go sobre `schema.Snapshot`, tomando las consultas como especificación y como prueba;
+- las que dependen de **estadísticas** (índices sin uso, bloat, autovacuum) se ejecutan durante la introspección y su resultado se guarda en la instantánea.
+
+**Atribución:** cuando entre el primer código o consulta adaptada, se crea `THIRD_PARTY_NOTICES.md` en la raíz con el
+proyecto, la licencia y los archivos afectados. Cada regla adaptada indica su origen en un comentario.
+
+### 6.2 Qué se descarta
+
+| Proyecto                                 | Motivo                                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ChartDB, drawDB                          | **AGPL-3.0**: copiar código obligaría a publicar MORPH bajo AGPL. Además son editores de diagramas sin análisis. Solo sirven como referencia de experiencia de uso |
+| Liam ERD                                 | Apache-2.0, pero su visor no se publica como paquete reutilizable y está atado a su aplicación. Solo referencia                                                    |
+| Atlas                                    | Hace lo mismo que pg-schema-diff con más complejidad, y algunas funciones son de su edición comercial                                                              |
+| Bytebase                                 | Licencia propia, no es software libre estándar                                                                                                                     |
+| Azimutt                                  | Elm y Elixir, fuera de nuestro stack                                                                                                                               |
+| SchemaSpy, SchemaCrawler, Squawk, PgHero | Java, Rust y Ruby. Referencia: relaciones implícitas (SchemaSpy) y riesgos de migración (Squawk)                                                                   |
+
+### 6.3 Versiones de PostgreSQL soportadas
+
+**Propuesta: PostgreSQL 15 o superior.** Coincide con lo que declaran pg-index-health-sql y splinter, y las versiones
+anteriores ya no tienen soporte oficial del proyecto PostgreSQL. **Riesgo:** el README de pg-schema-diff declara
+soporte hasta la 17; la prueba técnica debe confirmar si funciona con las versiones más recientes (18 y 19).
+
+## 7. Riesgos del stack y spikes de la fase 0
+
+| Spike (≤ 2 días cada uno)                                 | Pregunta a responder                                                                                                               | Si falla                                              |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| React Flow + elkjs con 150 tablas en WebKitGTK y WebView2 | ¿Se mueve con fluidez? ¿Cuánto tarda el layout?                                                                                    | Layout en un Web Worker; agrupar por esquema          |
+| pg_query_go en Windows y CI                               | ¿Compila con cgo en ambos sistemas?                                                                                                | Validar solo con la base de prueba                    |
+| go-keyring en Linux sin GNOME/KDE                         | ¿Hay Secret Service? ¿Qué pasa si no?                                                                                              | Archivo cifrado con frase de paso                     |
+| Salida estructurada con Ollama + un proveedor en la nube  | ¿Devuelven JSON válido para el esquema de propuestas?                                                                              | Reintento con el error; simplificar el esquema        |
+| pg-schema-diff como generador de H4                       | ¿Genera bien el plan con PostgreSQL 15 a 19? ¿Se obtiene el `down` invirtiendo la comparación? ¿Cuánto tarda con la base temporal? | Generador propio con un catálogo corto de operaciones |
+| Introspección de Pagila con pgx                           | ¿El modelo neutral cubre tablas, FK, índices, vistas y privilegios?                                                                | Ajustar el modelo antes de H1                         |
+
+## 8. Cuándo revisar estas decisiones
 
 - **Wails:** si el WebView bloquea requisitos (rendimiento del diagrama, impresión) o si hace falta una API pública para terceros.
 - **Introspección propia:** al añadir un segundo motor, reevaluar Atlas u otra biblioteca multimotor.

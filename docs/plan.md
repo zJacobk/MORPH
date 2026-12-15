@@ -14,7 +14,7 @@ dependencias es una sola: **todo depende del modelo de esquema neutral; el model
 Hay tres decisiones que sostienen el resto:
 
 1. **Instantánea primero.** Cada análisis parte de una _instantánea_ inmutable del esquema (el modelo neutral más sus estadísticas), leída una vez de la base. Las reglas, los diagramas y la IA trabajan sobre la instantánea, no sobre la base viva. Así los análisis son reproducibles, comparables entre fechas y comprobables sin base de datos.
-2. **La IA propone operaciones, no SQL.** La IA devuelve una lista estructurada de **operaciones de cambio**, como `AddForeignKey` o `SplitTable`. Go las valida contra la instantánea y un **generador determinista** produce el SQL `up`/`down`. Así la IA no puede inventar columnas ni colar un `DROP` sin que se detecte. Además, el SQL siempre tiene el mismo estilo y se puede probar.
+2. **La IA propone operaciones, no SQL.** La IA devuelve una lista estructurada de **operaciones de cambio**, como `AddForeignKey` o `SplitTable`. Go las valida contra la instantánea y un **generador determinista** produce el SQL `up`/`down`: pasos propios para renombrados y movimiento de datos, más [pg-schema-diff](stack.md#6-código-libre-que-se-reutiliza) para el resto si la prueba técnica lo confirma. Así la IA no puede inventar columnas ni colar un `DROP` sin que se detecte. Además, el SQL siempre tiene el mismo estilo y se puede probar.
 3. **Un único punto de salida hacia la IA.** Todo lo que se envía a un proveedor pasa por el **filtro de privacidad**, que aplica el nivel elegido (metadatos, muestras enmascaradas o datos completos), quita los secretos y genera la vista previa que ve el usuario.
 
 ### 1.2 Vista de componentes
@@ -53,18 +53,18 @@ flowchart TB
 
 ### 1.3 Módulos del backend (`internal/`)
 
-| Paquete       | Responsabilidad                                                                                                                                                                                                 | Depende de      | Hito  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----- |
-| `schema`      | Modelo neutral: `Snapshot`, `Table`, `Column`, `ForeignKey`, `Index`, `Privilege`, estadísticas. Funciones puras de consulta y comparación                                                                      | — (Go estándar) | H1    |
-| `connections` | Perfiles de conexión, validación de entradas, `SecretStore` (llavero). La UI nunca recibe la contraseña de vuelta                                                                                               | `store`         | H1    |
-| `postgres`    | Adaptador: abre sesiones **de solo lectura** con timeouts, lee `pg_catalog` → `schema.Snapshot`, ejecuta consultas de calidad, dialecto SQL para el generador                                                   | `schema`, pgx   | H1    |
-| `store`       | SQLite local: conexiones (sin secretos), instantáneas, informes, propuestas e historial                                                                                                                         | `schema`        | H1    |
-| `export`      | Instantánea → Mermaid, DBML; informe → Markdown/HTML                                                                                                                                                            | `schema`        | H1–H2 |
-| `diagnostics` | Motor de reglas puras sobre la instantánea → `Finding` (regla, severidad, objetos, evidencia, consulta de verificación, explicación)                                                                            | `schema`        | H2    |
-| `quality`     | Define las comprobaciones de datos (huérfanos, duplicados, nulos, dominio) y su SQL; las ejecuta a través de una interfaz `QueryRunner` con límites                                                             | `schema`        | H3    |
-| `ai`          | Interfaz `Provider`, adaptadores (Anthropic, OpenAI-compatible, Google), **filtro de privacidad**, plantillas de prompt, esquemas JSON de salida                                                                | `schema`        | H2–H4 |
-| `redesign`    | Operaciones de cambio, validación contra la instantánea, aplicación al modelo (esquema destino), **generador SQL up/down**, análisis de riesgo, validación opcional en la base de prueba                        | `schema`        | H4    |
-| `app`         | Fachadas finas expuestas a Wails: `ConnectionService`, `SchemaService`, `DiagnosticsService`, `QualityService`, `RedesignService`, `SettingsService`. Orquestan los casos de uso, gestionan trabajos y progreso | todos           | todos |
+| Paquete       | Responsabilidad                                                                                                                                                                                                  | Depende de      | Hito  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----- |
+| `schema`      | Modelo neutral: `Snapshot`, `Table`, `Column`, `ForeignKey`, `Index`, `Privilege`, estadísticas. Funciones puras de consulta y comparación                                                                       | — (Go estándar) | H1    |
+| `connections` | Perfiles de conexión, validación de entradas, `SecretStore` (llavero). La UI nunca recibe la contraseña de vuelta                                                                                                | `store`         | H1    |
+| `postgres`    | Adaptador: abre sesiones **de solo lectura** con timeouts, lee `pg_catalog` → `schema.Snapshot`, ejecuta consultas de calidad, dialecto SQL para el generador                                                    | `schema`, pgx   | H1    |
+| `store`       | SQLite local: conexiones (sin secretos), instantáneas, informes, propuestas e historial                                                                                                                          | `schema`        | H1    |
+| `export`      | Instantánea → Mermaid, DBML; informe → Markdown/HTML                                                                                                                                                             | `schema`        | H1–H2 |
+| `diagnostics` | Motor de reglas puras sobre la instantánea → `Finding` (regla, severidad, objetos, evidencia, consulta de verificación, explicación)                                                                             | `schema`        | H2    |
+| `quality`     | Define las comprobaciones de datos (huérfanos, duplicados, nulos, dominio) y su SQL; las ejecuta a través de una interfaz `QueryRunner` con límites                                                              | `schema`        | H3    |
+| `ai`          | Interfaz `Provider`, adaptadores (Anthropic, OpenAI-compatible, Google), **filtro de privacidad**, plantillas de prompt, esquemas JSON de salida                                                                 | `schema`        | H2–H4 |
+| `redesign`    | Operaciones de cambio, validación contra la instantánea, aplicación al modelo (esquema destino), **generador SQL up/down** (pasos propios + pg-schema-diff), análisis de riesgo, validación en la base de prueba | `schema`        | H4    |
+| `app`         | Fachadas finas expuestas a Wails: `ConnectionService`, `SchemaService`, `DiagnosticsService`, `QualityService`, `RedesignService`, `SettingsService`. Orquestan los casos de uso, gestionan trabajos y progreso  | todos           | todos |
 
 **Reglas de dependencia** (comprobables en la revisión de PR):
 
@@ -185,15 +185,17 @@ camino crítico: puede empezar en la semana 5 con instantáneas de prueba, sin e
 
 ### 2.2 Calendario (semestre de 16 semanas)
 
-| Semanas | Fase                     | Resultado demostrable                                                                                                                                 |
-| ------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1–2     | **F0. Fundamentos**      | Spikes resueltos ([stack.md](stack.md) §6), contratos acordados, bases de prueba con problemas sembrados, guion de entrevistas y primeras entrevistas |
-| 3–5     | **H1. Exploración**      | Conectar a PostgreSQL, ver el diagrama ER completo de Pagila y exportarlo a Mermaid/DBML                                                              |
-| 6–8     | **H2. Diagnóstico**      | Informe estructural y de seguridad con evidencia; **primera prueba con usuarios** (semana 8)                                                          |
-| 5–9     | IA base (en paralelo)    | Configurar proveedores (API key, Ollama), filtro de privacidad con vista previa, "explicar este hallazgo"                                             |
-| 9–10    | **H3. Calidad de datos** | Comprobaciones con coste estimado, progreso y cancelación                                                                                             |
-| 10–14   | **H4. Rediseño**         | Propuesta validada, diagrama antes/después, SQL `up`/`down` aplicado en una base de prueba                                                            |
-| 15–16   | **Cierre**               | Segunda prueba con usuarios, corrección de errores, instaladores Windows/Linux, documentación, demo final                                             |
+El detalle de cada fase, con sus subfases, tareas, responsables y criterios de salida, está en [phases.md](phases.md).
+
+| Semanas | Fase                     | Resultado demostrable                                                                                                                                                          |
+| ------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1–2     | **F0. Fundamentos**      | Spikes resueltos ([stack.md](stack.md) §7, incluido pg-schema-diff), contratos acordados, bases de prueba con problemas sembrados, guion de entrevistas y primeras entrevistas |
+| 3–5     | **H1. Exploración**      | Conectar a PostgreSQL, ver el diagrama ER completo de Pagila y exportarlo a Mermaid/DBML                                                                                       |
+| 6–8     | **H2. Diagnóstico**      | Informe estructural y de seguridad con evidencia; **primera prueba con usuarios** (semana 8)                                                                                   |
+| 5–9     | IA base (en paralelo)    | Configurar proveedores (API key, Ollama), filtro de privacidad con vista previa, "explicar este hallazgo"                                                                      |
+| 9–10    | **H3. Calidad de datos** | Comprobaciones con coste estimado, progreso y cancelación                                                                                                                      |
+| 10–14   | **H4. Rediseño**         | Propuesta validada, diagrama antes/después, SQL `up`/`down` aplicado en una base de prueba                                                                                     |
+| 15–16   | **Cierre**               | Segunda prueba con usuarios, corrección de errores, instaladores Windows/Linux, documentación, demo final                                                                      |
 
 ```mermaid
 gantt
@@ -227,14 +229,14 @@ trabajo si el responsable falta. Nadie trabaja solo en un área.
 
 **Reparto por fase:**
 
-| Fase   | P1 · Motor de datos                                          | P2 · Interfaz                                         | P3 · IA y plataforma                                                         |
-| ------ | ------------------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| F0     | Spike de introspección, bases de prueba, `schema` (borrador) | Spike React Flow + elkjs, guion de entrevistas        | Spikes de llavero, pg_query_go y salida estructurada; arreglar bindings y CI |
-| H1     | `postgres` (introspección) + `schema`                        | Conexiones + explorador ER                            | `connections`, `store`, `export` (Mermaid/DBML)                              |
-| H2     | Reglas de `diagnostics` (estructura + seguridad)             | Pantalla de hallazgos, informe; prueba con usuarios   | `ai`: proveedores, privacidad, vista previa, "explicar hallazgo"             |
-| H3     | `quality` + ejecución segura en `postgres`                   | Pantalla de calidad (coste, progreso, cancelar)       | Esquema de `redesign.Operation`, prompts y validación                        |
-| H4     | Generador SQL `up`/`down`, riesgos, base de prueba           | Pantalla de rediseño: antes/después, aceptar/rechazar | Flujo IA → propuesta → validación → reintento                                |
-| Cierre | Rendimiento y casos límite                                   | Pulido, accesibilidad, segunda prueba con usuarios    | Instaladores, documentación, demo                                            |
+| Fase   | P1 · Motor de datos                                                            | P2 · Interfaz                                         | P3 · IA y plataforma                                                         |
+| ------ | ------------------------------------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| F0     | Spikes de introspección y pg-schema-diff, bases de prueba, `schema` (borrador) | Spike React Flow + elkjs, guion de entrevistas        | Spikes de llavero, pg_query_go y salida estructurada; arreglar bindings y CI |
+| H1     | `postgres` (introspección) + `schema`                                          | Conexiones + explorador ER                            | `connections`, `store`, `export` (Mermaid/DBML)                              |
+| H2     | Reglas de `diagnostics` (estructura + seguridad)                               | Pantalla de hallazgos, informe; prueba con usuarios   | `ai`: proveedores, privacidad, vista previa, "explicar hallazgo"             |
+| H3     | `quality` + ejecución segura en `postgres`                                     | Pantalla de calidad (coste, progreso, cancelar)       | Esquema de `redesign.Operation`, prompts y validación                        |
+| H4     | Generador `up`/`down` (pg-schema-diff + pasos propios), base de prueba         | Pantalla de rediseño: antes/después, aceptar/rechazar | Flujo IA → propuesta → validación → reintento                                |
+| Cierre | Rendimiento y casos límite                                                     | Pulido, accesibilidad, segunda prueba con usuarios    | Instaladores, documentación, demo                                            |
 
 ### 3.2 Forma de trabajo
 
