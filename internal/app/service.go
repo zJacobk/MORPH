@@ -11,5 +11,5 @@ type Status struct {
 }
 
 func (service *Service) Status() Status {
-	return Status{Name: "MORF", Stage: "architecture"}
+	return Status{Name: "MORPH", Stage: "architecture"}
 }

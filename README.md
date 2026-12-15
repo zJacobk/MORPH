@@ -1,4 +1,4 @@
-# MORF
+# MORPH
 
 Base de arquitectura para una herramienta de análisis y evolución de bases de datos.
 Una interfaz React y un backend Go compartidos entre **Windows, Linux y web**.
@@ -32,8 +32,8 @@ Consulta [la definición del producto](docs/product.md) para el problema, los us
 Instala [Go 1.27.5](https://go.dev/dl/), Node.js 24.20.0 y npm 11.x. Todos deben estar en `PATH`.
 
 ```bash
-git clone https://github.com/zJacobk/MORF.git
-cd MORF
+git clone https://github.com/zJacobk/MORPH.git
+cd MORPH
 npm ci
 npm run dev
 ```
@@ -53,8 +53,8 @@ npm run desktop
 | `npm run dev`           | Construye e inicia la versión web local                            |
 | `npm run dev:ui`        | Vite con recarga de interfaz; requiere el servidor de Go encendido |
 | `npm run desktop`       | Construye e inicia la aplicación nativa                            |
-| `npm run build`         | Genera `bin/morf-server` o `.exe`                                  |
-| `npm run build:desktop` | Genera `bin/morf-desktop` o `.exe` para el sistema actual          |
+| `npm run build`         | Genera `bin/morph-server` o `.exe`                                 |
+| `npm run build:desktop` | Genera `bin/morph-desktop` o `.exe` para el sistema actual         |
 | `npm run bindings`      | Regenera el cliente TypeScript desde Go                            |
 | `npm run check`         | Formato, lint, tipos, Go vet, Go test y compilación web            |
 | `npm run format`        | Formatea el código                                                 |

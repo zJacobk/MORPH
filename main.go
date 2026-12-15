@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	backend "github.com/zJacobk/MORF/internal/app"
+	backend "github.com/zJacobk/MORPH/internal/app"
 )
 
 //go:embed all:apps/web/dist
@@ -19,7 +19,7 @@ func main() {
 		log.Fatal(err)
 	}
 	app := application.New(application.Options{
-		Name:     "MORF",
+		Name:     "MORPH",
 		Services: []application.Service{application.NewService(&backend.Service{})},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(frontend)},
 		Server: application.ServerOptions{
@@ -28,7 +28,7 @@ func main() {
 		},
 	})
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "MORF", Width: 1280, Height: 860, MinWidth: 760, MinHeight: 600, URL: "/",
+		Title: "MORPH", Width: 1280, Height: 860, MinWidth: 760, MinHeight: 600, URL: "/",
 	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

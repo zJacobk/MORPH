@@ -16,7 +16,7 @@ No se instalan agentes autónomos ni se configuran cuentas, modelos pagados o pr
 ## Prompt de trabajo reutilizable
 
 ```text
-Trabaja en MORF. Lee AGENTS.md, las instrucciones de la carpeta afectada y docs/architecture.md.
+Trabaja en MORPH. Lee AGENTS.md, las instrucciones de la carpeta afectada y docs/architecture.md.
 Objetivo concreto: <describir una sola tarea y sus criterios de aceptación>.
 Conserva Go + React/TypeScript + Wails con compatibilidad Windows, Linux y servidor web.
 Implementa solo el alcance pedido, con la solución más simple y sin capas vacías.

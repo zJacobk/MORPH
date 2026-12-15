@@ -1,4 +1,4 @@
-# MORF: instrucciones compartidas
+# MORPH: instrucciones compartidas
 
 ## Alcance y contexto
 
