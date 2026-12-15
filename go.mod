@@ -1,4 +1,4 @@
-module github.com/zJacobk/MORF
+module github.com/zJacobk/MORPH
 
 go 1.27.5
 

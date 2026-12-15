@@ -1,4 +1,4 @@
-# MORF
+# MORPH
 
 Read AGENTS.md at the repository root and the applicable folder AGENTS.md before editing.
 This is an architecture foundation: Go backend, React/TypeScript frontend, Wails desktop and server builds.

@@ -7,7 +7,7 @@ mkdirSync('bin', { recursive: true });
 const args = ['build', '-tags', desktop ? 'production' : 'server,production'];
 if (desktop && process.platform === 'win32')
   args.push('-ldflags=-H=windowsgui');
-args.push('-o', `bin/morf-${desktop ? 'desktop' : 'server'}${extension}`, '.');
+args.push('-o', `bin/morph-${desktop ? 'desktop' : 'server'}${extension}`, '.');
 const result = spawnSync('go', args, { stdio: 'inherit' });
 if (result.error) throw result.error;
 process.exit(result.status ?? 1);
