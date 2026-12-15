@@ -67,7 +67,7 @@ Hereda o mantiene una base de datos que no diseñó, aunque no es especialista e
 
 ## 5. Conexión con la IA
 
-El usuario trae su propia IA. MORPH no revende modelos ni guarda claves en servidores propios.
+En el plan gratuito el usuario trae su propia IA: MORPH no revende modelos ni guarda claves en servidores propios. La **IA gestionada** (créditos incluidos, sin API key propia) es una función de pago posterior al MVP; ver §13.
 
 | Modo                       | Descripción                                                                  | Nota                                                                                            |
 | -------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -129,6 +129,7 @@ lo construido sigue teniendo valor.
 - Optimización de rendimiento basada en carga real (análisis de consultas lentas, `pg_stat_statements`).
 - Exportar a Flyway, Liquibase u otras herramientas: solo SQL plano.
 - Edición colaborativa y cuentas de usuario de MORPH.
+- Cualquier función de pago (§13): CI y auditorías, IA gestionada, funciones avanzadas y de organización.
 
 ## 9. Métricas de éxito
 
@@ -149,6 +150,8 @@ Hay que validarlas con las entrevistas y encuestas de T1.1 **antes de cerrar H3 
 3. Usar su propia IA (o un modelo local) elimina la barrera de privacidad que hoy les impide pedir ayuda a la IA con su base.
 4. Prefieren recibir una migración revisable a que la herramienta ejecute los cambios.
 5. Para los estudiantes, las explicaciones de normalización sobre su propia base sirven más que los ejemplos genéricos.
+6. Hay usuarios dispuestos a pagar, o empresas dispuestas a pagar por sus equipos, por las funciones de §13: integración con CI, auditorías, funciones de organización o IA gestionada.
+7. La versión gratuita es suficiente para que un desarrollador la adopte sin hablar con nadie, y desde ahí llega a su equipo.
 
 **Plan mínimo de validación:** de 5 a 8 entrevistas, con al menos 3 desarrolladores backend, 2 DBA y 2 estudiantes. Después,
 pruebas de uso con el prototipo de H1/H2 sobre una base de ejemplo con problemas sembrados.
@@ -169,3 +172,54 @@ pruebas de uso con el prototipo de H1/H2 sobre una base de ejemplo con problemas
 - Biblioteca de diagramas ER en React y formato de exportación prioritario (Mermaid o DBML).
 - Proveedores de IA concretos para el MVP y qué proveedores admiten OAuth oficialmente.
 - Persistencia local (historial de análisis, proyectos) y su formato.
+- **Licencia del núcleo:** abierto (AGPL o Apache-2.0) o cerrado. Se decide antes de publicar nada; mientras tanto el repositorio sigue privado. Ver §13.4.
+- **Propiedad del código** entre los integrantes y normas de la universidad sobre proyectos académicos. Ver §13.4.
+- **Precios y límites** de cada plan, tras validar las hipótesis 6 y 7.
+
+## 13. Modelo de negocio: freemium
+
+> Decisión del propietario (14 de diciembre de 2026): freemium. El reparto entre planes es una propuesta que se valida
+> con las entrevistas. **El MVP del semestre es el plan gratuito**; ninguna función de pago entra en el semestre.
+
+### 13.1 Principio
+
+**El plan gratuito resuelve el problema de una persona, y los planes de pago resuelven el de un equipo o una empresa.**
+El diagnóstico es lo que atrae al desarrollador, así que tiene que ser gratuito y bueno. Se cobra por lo que aporta
+valor a escala, cuesta dinero operar o depende de un servidor. Lo que depende de un servidor es, además, difícil de
+piratear, cosa que no ocurre con una aplicación de escritorio que funciona sin conexión.
+
+### 13.2 Reparto propuesto
+
+| Plan gratuito (individual, escritorio)                                                                | Planes de pago                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Todo el MVP: exploración, diagrama ER, diagnóstico, calidad de datos, rediseño y scripts de migración | **CI y auditorías:** herramienta de línea de comandos que revisa las migraciones de un PR y lo bloquea si son peligrosas o empeoran el diagnóstico; auditorías programadas con alertas; historial y comparación entre instantáneas y entornos         |
+| IA propia: API key, modelo local o, más adelante, servidor MCP                                        | **IA gestionada:** créditos de IA incluidos para usar MORPH sin API key propia                                                                                                                                                                        |
+| Exportar diagramas, informes y SQL                                                                    | **Funciones avanzadas:** motores empresariales (SQL Server, Oracle), informes de seguridad y cumplimiento, reglas propias y catálogos de reglas por sector                                                                                            |
+| Gratis para estudiantes y docentes                                                                    | **Funciones para organizaciones:** espacios compartidos (conexiones, informes, propuestas), roles y permisos, inicio de sesión corporativo (SSO), registro de auditoría, políticas centralizadas (p. ej. prohibir el nivel 3 de privacidad) y soporte |
+
+### 13.3 Qué implica cada función de pago
+
+| Función             | Requisitos nuevos                                                                                                                                         | Riesgo principal                                                                                                                                                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI y auditorías     | Modo sin interfaz (CLI) del mismo núcleo Go; licencias verificables                                                                                       | Bajo: reutiliza el núcleo. Es la candidata a primera función de pago                                                                                                                                                                                                               |
+| Organizaciones      | Versión web multiusuario: autenticación, autorización por recurso, aislamiento y custodia de secretos en el servidor ([architecture.md](architecture.md)) | Medio-alto: es la primera vez que MORPH guarda datos de clientes                                                                                                                                                                                                                   |
+| IA gestionada       | Servidor intermediario de IA, cuentas de empresa con los proveedores, facturación por consumo, cuotas                                                     | Alto: **los metadatos pasan por nuestros servidores**. Exige política de privacidad, acuerdos de tratamiento de datos, retención mínima y revisar los términos de cada proveedor. El filtro de privacidad sigue aplicándose. Hay que controlar el margen frente al coste por token |
+| Funciones avanzadas | Nuevos adaptadores y reglas                                                                                                                               | Medio: los motores empresariales son difíciles de probar sin licencias                                                                                                                                                                                                             |
+
+**Infraestructura común de pago:** cuentas de usuario, gestión de licencias y suscripciones, y un proveedor de pagos.
+Conviene que sea uno que actúe como _merchant of record_ (vendedor legal), para que gestione los impuestos de cada país.
+
+### 13.4 Decisiones que no pueden esperar
+
+1. **Acuerdo de propiedad del código.** Antes de seguir acumulando commits, los integrantes deben acordar por escrito quién es dueño del código y en qué proporción. Sin esto no se puede cobrar ni cambiar la licencia. Hay que comprobar también si la universidad reclama derechos sobre el proyecto.
+2. **Acuerdo de contribución (CLA)** si entra código de personas externas, para conservar la posibilidad de cambiar de licencia.
+3. **Licencia del núcleo:** se decide antes de publicar nada. Las opciones son núcleo AGPL (confianza y protección frente a clones como servicio), núcleo Apache-2.0 (máxima adopción) o todo cerrado. Las dependencias elegidas permiten cualquiera de las tres ([stack.md](stack.md) §6).
+4. **Validación:** las entrevistas de la fase 0 incluyen la disposición a pagar, quién paga (la persona o la empresa) y por qué funciones (hipótesis 6 y 7).
+
+### 13.5 Impacto en la arquitectura actual
+
+No se construye nada de pago durante el semestre. Solo se mantienen los límites de módulos de [plan.md](plan.md):
+
+- el núcleo de análisis (`schema`, `postgres`, `diagnostics`, `quality`, `redesign`) no depende de Wails ni de la UI, para que mañana funcione también como CLI y en el servidor;
+- el acceso a la IA pasa por la interfaz `Provider`, a la que la IA gestionada se añadirá como un proveedor más;
+- las funciones de pago se añadirán como módulos nuevos, sin mezclarlas con el núcleo, para que cualquier decisión de licencia siga siendo posible.
