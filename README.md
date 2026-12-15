@@ -25,7 +25,7 @@ docs/                   Arquitectura, contexto y guía del equipo
 ```
 
 El backend expone únicamente `Status()` para comprobar la comunicación. No hay lógica de producto.
-Consulta [la arquitectura](docs/architecture.md) para incorporar funcionalidades.
+Consulta [la definición del producto](docs/product.md) para el problema, los usuarios y el alcance del MVP, y [la arquitectura](docs/architecture.md) para incorporar funcionalidades.
 
 ## Empezar
 
