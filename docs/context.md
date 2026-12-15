@@ -14,3 +14,5 @@ Se recomienda React + TypeScript con Wails para compartir interfaz y contratos.
 
 RestLab fue mencionado como referencia opcional alojada en Ubuntu. No se utilizó su código ni se afirma haberlo inspeccionado: faltó la dirección del servidor.
 Esta entrega se limita al esqueleto; ninguna función de negocio de los PDF está implementada.
+
+El 15 de diciembre de 2026, el propietario solicitó usar la última versión estable de Node y corregir CI sin modificar `main` directamente. El entorno de desarrollo y CI se alinea con Node 26.15.0; la corrección se prepara en una rama separada para revisión.

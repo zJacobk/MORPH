@@ -29,7 +29,7 @@ Consulta [la definición del producto](docs/product.md) para el problema, los us
 
 ## Empezar
 
-Instala [Go 1.27.5](https://go.dev/dl/), Node.js 24.20.0 y npm 11.x. Todos deben estar en `PATH`.
+Instala [Go 1.27.5](https://go.dev/dl/), [Node.js 26.15.0](https://nodejs.org/en/download) y npm 11.x (incluido con Node). Todos deben estar en `PATH`.
 
 ```bash
 git clone https://github.com/zJacobk/MORPH.git
