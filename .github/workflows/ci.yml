@@ -41,6 +41,6 @@ jobs:
       - run: npm ci
       - run: npm run check
       - name: Verify generated contract
-        run: git diff --exit-code -- apps/web/bindings go.mod go.sum
+        run: npm run check:generated
       - name: Compile native desktop
         run: node scripts/build-go.mjs desktop
