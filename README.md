@@ -25,11 +25,11 @@ docs/                   Arquitectura, contexto y guía del equipo
 ```
 
 El backend expone únicamente `Status()` para comprobar la comunicación. No hay lógica de producto.
-Consulta [la definición del producto](docs/product.md) para el problema, los usuarios y el alcance del MVP; [el stack](docs/stack.md) para las tecnologías y su comparativa; [el plan](docs/plan.md) para los módulos, el orden de trabajo y la organización del equipo; [las fases](docs/phases.md) para las fases y subfases de desarrollo; y [la arquitectura](docs/architecture.md) para incorporar funcionalidades.
+Consulta [la definición del producto](docs/product.md) para el problema, los usuarios y el alcance del MVP; [el stack](docs/stack.md) para las tecnologías y su comparativa; [el plan](docs/plan.md) para los módulos, el orden de trabajo y la organización del equipo; [las fases](docs/phases.md) para las fases y subfases de desarrollo; [los diagramas](docs/diagrams/) (draw.io) para una vista rápida del sistema; y [la arquitectura](docs/architecture.md) para incorporar funcionalidades.
 
 ## Empezar
 
-Instala [Go 1.27.5](https://go.dev/dl/), [Node.js 26.15.0](https://nodejs.org/en/download) y npm 11.x (incluido con Node). Todos deben estar en `PATH`.
+Instala [Go 1.27.5](https://go.dev/dl/), Node.js 24.20.0 y npm 11.x. Todos deben estar en `PATH`.
 
 ```bash
 git clone https://github.com/zJacobk/MORPH.git
